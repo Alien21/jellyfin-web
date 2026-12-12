@@ -1946,6 +1946,8 @@
     "LabelHlsAudioSeekStrategy": "Stratégie de recherche audio.",
     "MessageForgotPasswordRedirect": "Vous avez été transféré vers un service externe pour la récupération de votre mot de passe.",
     "MessageItemMetadataLocked": "Les métadonnées de cet élément sont verrouillées. Déverrouillez-les avant d’utiliser la fonction Identifier.",
+    "ManageMetadata": "Gérer les métadonnées",
+    "ManageServer": "Gérer le serveur",
     "TrackHearingImpaired": "Malentendants",
     "MediaInfoOriginal": "Original"
 }

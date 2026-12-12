@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
     getApiClient: vi.fn(),
     currentApiClient: vi.fn(),
     getPlaylistUser: vi.fn(),
+    getPlaylistItems: vi.fn(),
+    getPlaylistApi: vi.fn(),
     getListViewHtml: vi.fn(() => '<div>Playlist items</div>')
 }));
 
@@ -18,7 +20,7 @@ vi.mock('lib/jellyfin-apiclient', () => ({
     }
 }));
 vi.mock('@jellyfin/sdk/lib/utils/api/playlist-api', () => ({
-    getPlaylistApi: () => ({ getPlaylistUser: mocks.getPlaylistUser })
+    getPlaylistApi: mocks.getPlaylistApi
 }));
 vi.mock('components/listview/listview', () => ({
     default: { getListViewHtml: mocks.getListViewHtml }
@@ -33,7 +35,9 @@ type PlaylistItemsContainer = HTMLElement & {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    mocks.getPlaylistApi.mockReturnValue({ getPlaylistUser: mocks.getPlaylistUser, getPlaylistItems: mocks.getPlaylistItems });
     mocks.getPlaylistUser.mockResolvedValue({ data: { CanEdit: false } });
+    mocks.getPlaylistItems.mockResolvedValue({ data: { Items: [{ Id: 'movie' }] } });
 });
 
 describe('playlist library labels across servers', () => {
@@ -43,9 +47,7 @@ describe('playlist library labels across servers', () => {
         const playlistClient = {
             serverId: () => 'playlist-server',
             serverInfo: () => ({ EnableLibrarySourceDetails: enabled }),
-            getCurrentUserId: () => 'playlist-user',
-            getUrl: vi.fn(() => '/playlist-items'),
-            getJSON: vi.fn().mockResolvedValue({ Items: [{ Id: 'movie' }] })
+            getCurrentUserId: () => 'playlist-user'
         };
         mocks.currentApiClient.mockReturnValue(currentClient);
         mocks.getApi.mockReturnValue(playlistApi);
@@ -68,13 +70,12 @@ describe('playlist library labels across servers', () => {
         container.getItemsHtml([{ Id: 'movie' }]);
 
         expect(mocks.getApi).toHaveBeenCalledWith('playlist-server');
-        expect(playlistClient.getUrl).toHaveBeenCalledWith(
-            'Playlists/playlist/Items',
-            expect.objectContaining({
-                UserId: 'playlist-user',
-                Fields: 'PrimaryImageAspectRatio,MediaSourceCount,Chapters,Trickplay' + (enabled ? ',LibraryInfo' : '')
-            })
-        );
+        expect(mocks.getPlaylistApi).toHaveBeenLastCalledWith(playlistApi);
+        expect(mocks.getPlaylistUser).toHaveBeenCalledWith({ playlistId: 'playlist', userId: 'playlist-user' });
+        expect(mocks.getPlaylistItems).toHaveBeenCalledWith(expect.objectContaining({
+            playlistId: 'playlist',
+            fields: ['PrimaryImageAspectRatio', 'MediaSourceCount', 'Chapters', 'Trickplay', ...(enabled ? ['LibraryInfo'] : [])]
+        }));
         expect(mocks.getListViewHtml).toHaveBeenCalledWith(expect.objectContaining({
             showLibraryName: enabled,
             items: [{ Id: 'movie' }]

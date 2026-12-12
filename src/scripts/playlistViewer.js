@@ -1,17 +1,31 @@
-import { isLibrarySourceDetailsEnabled } from 'utils/extensions';
+import { ImageType } from '@jellyfin/sdk/lib/generated-client/models/image-type';
+import { ItemFields } from '@jellyfin/sdk/lib/generated-client/models/item-fields';
 import { getPlaylistApi } from '@jellyfin/sdk/lib/utils/api/playlist-api';
 
 import listView from 'components/listview/listview';
 import { ServerConnections } from 'lib/jellyfin-apiclient';
+import { isLibrarySourceDetailsEnabled } from 'utils/extensions';
 
-function getFetchPlaylistItemsFn(apiClient, itemId) {
-    return function () {
-        const query = {
-            Fields: 'PrimaryImageAspectRatio,MediaSourceCount,Chapters,Trickplay' + (isLibrarySourceDetailsEnabled(apiClient.serverId()) ? ',LibraryInfo' : ''),
-            EnableImageTypes: 'Primary,Backdrop,Banner,Thumb',
-            UserId: apiClient.getCurrentUserId()
-        };
-        return apiClient.getJSON(apiClient.getUrl(`Playlists/${itemId}/Items`, query));
+function getFetchPlaylistItemsFn(item) {
+    const api = ServerConnections.getApi(item.ServerId);
+    return async function () {
+        const { data } = await getPlaylistApi(api).getPlaylistItems({
+            playlistId: item.Id,
+            fields: [
+                ItemFields.PrimaryImageAspectRatio,
+                ItemFields.MediaSourceCount,
+                ItemFields.Chapters,
+                ItemFields.Trickplay,
+                ...(isLibrarySourceDetailsEnabled(item.ServerId) ? ['LibraryInfo'] : [])
+            ],
+            enableImageTypes: [
+                ImageType.Primary,
+                ImageType.Backdrop,
+                ImageType.Banner,
+                ImageType.Thumb
+            ]
+        });
+        return data;
     };
 }
 
@@ -57,8 +71,8 @@ async function init(page, item) {
     elem.classList.add('vertical-list');
     elem.classList.remove('vertical-wrap');
     elem.enableDragReordering(isEditable);
-    elem.fetchData = getFetchPlaylistItemsFn(apiClient, item.Id);
-    elem.getItemsHtml = getItemsHtmlFn(item.Id, apiClient.serverId(), isEditable);
+    elem.fetchData = getFetchPlaylistItemsFn(item);
+    elem.getItemsHtml = getItemsHtmlFn(item.Id, item.ServerId, isEditable);
 }
 
 function refresh(page) {

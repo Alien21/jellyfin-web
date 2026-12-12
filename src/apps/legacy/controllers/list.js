@@ -257,12 +257,13 @@ function getItems(instance, params, item, sortBy, startIndex, limit) {
 
     if (params.type === 'nextup') {
         return apiClient.getNextUpEpisodes(modifyQueryWithFilters(instance, {
+            StartIndex: startIndex,
             Limit: limit,
             Fields: 'PrimaryImageAspectRatio,DateCreated,MediaSourceCount,Chapters,Trickplay' + libraryFields,
             UserId: apiClient.getCurrentUserId(),
+            ParentId: params.parentId,
             ImageTypeLimit: 1,
             EnableImageTypes: 'Primary,Backdrop,Thumb',
-            EnableTotalRecordCount: false,
             SortBy: sortBy,
             EnableRewatching: userSettings.enableRewatchingInNextUp()
         }));

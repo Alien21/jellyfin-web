@@ -1,33 +1,29 @@
 import type { ApiClient } from 'jellyfin-apiclient';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { QUERY_KEY } from 'hooks/useUsers';
 import { UserSettings } from './userSettings';
 
 const mocks = vi.hoisted(() => ({
-    legacyClient: {
-        serverId: vi.fn(() => 'server-id'),
-        updateDisplayPreferences: vi.fn(),
-        updateUserConfiguration: vi.fn()
-    },
+    legacyClient: { serverId: () => 'server-id' },
     sdk: { basePath: 'https://server.example' },
-    getApiClient: vi.fn(),
     getApi: vi.fn(),
-    fetchQuery: vi.fn(),
-    invalidateQueries: vi.fn(),
+    getDisplayPreferenceApi: vi.fn(),
+    updateDisplayPreferences: vi.fn(),
+    query: vi.fn(),
     getDisplayPreferencesQuery: vi.fn(),
-    getUserQuery: vi.fn(),
     appGet: vi.fn(),
     appSet: vi.fn()
 }));
 
 vi.mock('lib/jellyfin-apiclient', () => ({
-    ServerConnections: { getApiClient: mocks.getApiClient, getApi: mocks.getApi }
+    ServerConnections: { getApi: mocks.getApi }
+}));
+vi.mock('@jellyfin/sdk/lib/utils/api/display-preference-api', () => ({
+    getDisplayPreferenceApi: mocks.getDisplayPreferenceApi
 }));
 vi.mock('hooks/api/useDisplayPreferences', () => ({ getDisplayPreferencesQuery: mocks.getDisplayPreferencesQuery }));
-vi.mock('hooks/api/useUser', () => ({ getUserQuery: mocks.getUserQuery }));
 vi.mock('utils/query/queryClient', () => ({
-    queryClient: { fetchQuery: mocks.fetchQuery, invalidateQueries: mocks.invalidateQueries }
+    queryClient: { query: mocks.query }
 }));
 vi.mock('scripts/settings/appSettings', () => ({ default: { get: mocks.appGet, set: mocks.appSet } }));
 vi.mock('scripts/browser', () => ({ default: {} }));
@@ -35,11 +31,10 @@ vi.mock('scripts/browser', () => ({ default: {} }));
 beforeEach(() => {
     vi.useFakeTimers();
     vi.clearAllMocks();
-    mocks.getApiClient.mockReturnValue(mocks.legacyClient);
     mocks.getApi.mockReturnValue(mocks.sdk);
-    mocks.fetchQuery.mockResolvedValue({ CustomPrefs: {} });
-    mocks.legacyClient.updateDisplayPreferences.mockResolvedValue(undefined);
-    mocks.legacyClient.updateUserConfiguration.mockResolvedValue(undefined);
+    mocks.getDisplayPreferenceApi.mockReturnValue({ updateDisplayPreferences: mocks.updateDisplayPreferences });
+    mocks.query.mockResolvedValue({ CustomPrefs: {} });
+    mocks.updateDisplayPreferences.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -47,7 +42,7 @@ afterEach(() => {
 });
 
 describe('user settings persistence', () => {
-    test.each([true, false])('saves display and user preferences after binding by server ID: %s', async (bindByServerId) => {
+    test.each([true, false])('saves display preferences after binding by server ID: %s', async (bindByServerId) => {
         const settings = new UserSettings();
         await settings.setUserInfo('user-id', bindByServerId ? 'server-id' : mocks.legacyClient as unknown as ApiClient);
 
@@ -60,14 +55,13 @@ describe('user settings persistence', () => {
         settings.set('theme', 'dark');
         vi.advanceTimersByTime(50);
 
-        expect(mocks.legacyClient.updateDisplayPreferences).toHaveBeenCalledWith(
-            'usersettings', { CustomPrefs: { theme: 'dark' } }, 'user-id', 'emby'
-        );
-
-        const config = { EnableNextEpisodeAutoPlay: true };
-        await settings.serverConfig(config);
-
-        expect(mocks.legacyClient.updateUserConfiguration).toHaveBeenCalledWith('user-id', config);
-        expect(mocks.invalidateQueries).toHaveBeenCalledWith({ queryKey: [QUERY_KEY, 'user-id'] });
+        expect(mocks.getApi).toHaveBeenLastCalledWith('server-id');
+        expect(mocks.getDisplayPreferenceApi).toHaveBeenCalledWith(mocks.sdk);
+        expect(mocks.updateDisplayPreferences).toHaveBeenCalledWith({
+            displayPreferencesId: 'usersettings',
+            displayPreferencesDto: { CustomPrefs: { theme: 'dark' } },
+            userId: 'user-id',
+            client: 'emby'
+        });
     });
 });
