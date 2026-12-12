@@ -1,4 +1,3 @@
-/// <reference types="vite/client" />
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { getRefreshIndicatorHtml, type RefreshItemInfo } from './refreshProgressState';
 
@@ -13,10 +12,6 @@ vi.mock('lib/jellyfin-apiclient', () => ({
 }));
 vi.mock('utils/dom', () => ({
     default: { parentWithAttribute: (element: Element, attribute: string) => element.closest(`[${attribute}]`) }
-}));
-vi.mock('elements/emby-progressring/emby-progressring.template.html', async () => ({
-    // eslint-disable-next-line import/no-unresolved -- Vitest loads the real HTML fixture through Vite's raw import.
-    default: (await import('../emby-progressring/emby-progressring.template.html?raw')).default
 }));
 
 let registration: PropertyDescriptor | undefined;

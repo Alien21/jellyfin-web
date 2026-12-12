@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
     getApiClient: vi.fn(),
     getApi: vi.fn(),
     getResumeItemsQuery: vi.fn(),
-    fetchQuery: vi.fn(),
+    query: vi.fn(),
     getCardsHtml: vi.fn(() => ''),
     buildCards: vi.fn()
 }));
@@ -41,7 +41,7 @@ vi.mock('components/cardbuilder/utils/shape', () => ({
     getPortraitShape: () => 'portrait'
 }));
 vi.mock('apps/legacy/features/libraries/api/useResumeItems', () => ({ getResumeItemsQuery: mocks.getResumeItemsQuery }));
-vi.mock('utils/query/queryClient', () => ({ queryClient: { fetchQuery: mocks.fetchQuery } }));
+vi.mock('utils/query/queryClient', () => ({ queryClient: { query: mocks.query } }));
 vi.mock('lib/globalize', () => ({ default: { translate: (key: string) => key } }));
 vi.mock('elements/emby-scroller/emby-scroller', () => ({}));
 vi.mock('elements/emby-itemscontainer/emby-itemscontainer', () => ({}));
@@ -324,7 +324,7 @@ describe('library label consumers', () => {
         const items = [{ Id: 'movie', Type: 'Movie' }];
         mocks.getApi.mockReturnValue(api);
         mocks.getResumeItemsQuery.mockReturnValue(query);
-        mocks.fetchQuery.mockResolvedValue(items);
+        mocks.query.mockResolvedValue(items);
 
         loadResume(
             container,
@@ -342,7 +342,7 @@ describe('library label consumers', () => {
             userId: 'current-user',
             fields: enabled ? ['PrimaryImageAspectRatio', 'LibraryInfo'] : ['PrimaryImageAspectRatio']
         }));
-        expect(mocks.fetchQuery).toHaveBeenCalledWith(query);
+        expect(mocks.query).toHaveBeenCalledWith(query);
         expect(mocks.getApiClient).not.toHaveBeenCalled();
     });
 

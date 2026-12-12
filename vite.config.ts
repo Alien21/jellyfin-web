@@ -10,6 +10,8 @@ export default defineConfig({
     cacheDir: buildPath('_temp', 'vite'),
     plugins: [ tsconfigPaths() ],
     test: {
+        // Match webpack's HTML loader for legacy component templates.
+        alias: [{ find: /\.template\.html$/, replacement: '.template.html?raw' }],
         // Generated output and temporary checkouts can contain copied test sources.
         exclude: [...configDefaults.exclude, '_temp/**', '_output/**', '_artifacts/**', '_tests/**'],
         reporters: [ 'default', 'json', 'junit' ],
